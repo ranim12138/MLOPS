@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: "EventZilla Dashboards"
+    orgId: 1
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 10
+    options:
+      path: /etc/grafana/dashboards

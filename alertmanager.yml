@@ -1,0 +1,46 @@
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: 'localhost:25'
+  smtp_from: 'eventzilla-alerts@example.com'
+
+# Route all alerts
+route:
+  group_by: ['alertname', 'severity']
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 5m
+  receiver: 'eventzilla-logs'
+
+  routes:
+    # Critical alerts — separate group
+    - matchers:
+        - severity="critical"
+      receiver: 'eventzilla-critical'
+      group_wait: 5s
+      repeat_interval: 2m
+
+    # Warning alerts
+    - matchers:
+        - severity="warning"
+      receiver: 'eventzilla-logs'
+      repeat_interval: 5m
+
+receivers:
+  # Default receiver — logs to file (works without email/Slack)
+  - name: 'eventzilla-logs'
+    webhook_configs:
+      - url: 'http://flask-api:5000/health'
+        send_resolved: true
+
+  # Critical receiver — same for now, add Slack/email here if needed
+  - name: 'eventzilla-critical'
+    webhook_configs:
+      - url: 'http://flask-api:5000/health'
+        send_resolved: true
+
+inhibit_rules:
+  - source_matchers:
+      - severity="critical"
+    target_matchers:
+      - severity="warning"
+    equal: ['alertname']

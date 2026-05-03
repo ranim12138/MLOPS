@@ -1,0 +1,110 @@
+2026-05-03 08:17:48,118 [INFO]   OK loaded: Qualite - Classification
+2026-05-03 08:17:48,162 [INFO]   OK loaded: Qualite - Regression
+2026-05-03 08:17:48,204 [INFO]   OK loaded: Qualite - Clustering
+2026-05-03 08:17:48,213 [INFO]   OK loaded: Qualite - Scaler Reg
+2026-05-03 08:17:48,220 [INFO]   OK loaded: Qualite - Scaler Clust
+2026-05-03 08:17:48,221 [WARNING]   MISSING: Finance - KMeans at /app/kmeans_model.pkl
+2026-05-03 08:17:48,222 [WARNING]   MISSING: Finance - Scaler at /app/scaler.pkl
+2026-05-03 08:17:48,260 [WARNING]   MISSING: Produit - HistGBM at /app/model_hgb.pkl
+2026-05-03 08:17:48,260 [WARNING]   MISSING: Produit - XGBoost at /app/model_xgb.pkl
+2026-05-03 08:17:48,261 [WARNING]   MISSING: Produit - Reg Scaler at /app/reg_scaler.pkl
+2026-05-03 08:17:48,261 [WARNING]   MISSING: Produit - CL5 bundle at /app/model_cl5.pkl
+2026-05-03 08:17:51,450 [INFO]   OK loaded: Qualite - Classification
+2026-05-03 08:17:51,501 [INFO]   OK loaded: Qualite - Regression
+2026-05-03 08:17:51,534 [INFO]   OK loaded: Qualite - Clustering
+2026-05-03 08:17:51,540 [INFO]   OK loaded: Qualite - Scaler Reg
+2026-05-03 08:17:51,547 [INFO]   OK loaded: Qualite - Scaler Clust
+2026-05-03 08:17:51,548 [WARNING]   MISSING: Finance - KMeans at /app/kmeans_model.pkl
+2026-05-03 08:17:51,548 [WARNING]   MISSING: Finance - Scaler at /app/scaler.pkl
+2026-05-03 08:17:51,549 [WARNING]   MISSING: Produit - HistGBM at /app/model_hgb.pkl
+2026-05-03 08:17:51,550 [WARNING]   MISSING: Produit - XGBoost at /app/model_xgb.pkl
+2026-05-03 08:17:51,550 [WARNING]   MISSING: Produit - Reg Scaler at /app/reg_scaler.pkl
+2026-05-03 08:17:51,551 [WARNING]   MISSING: Produit - CL5 bundle at /app/model_cl5.pkl
+2026-05-03 08:17:53,895 [INFO]   OK loaded: Qualite - Classification
+2026-05-03 08:17:53,949 [INFO]   OK loaded: Qualite - Regression
+2026-05-03 08:17:53,984 [INFO]   OK loaded: Qualite - Clustering
+2026-05-03 08:17:53,991 [INFO]   OK loaded: Qualite - Scaler Reg
+2026-05-03 08:17:53,999 [INFO]   OK loaded: Qualite - Scaler Clust
+2026-05-03 08:17:54,000 [WARNING]   MISSING: Finance - KMeans at /app/kmeans_model.pkl
+2026-05-03 08:17:54,001 [WARNING]   MISSING: Finance - Scaler at /app/scaler.pkl
+2026-05-03 08:17:54,002 [WARNING]   MISSING: Produit - HistGBM at /app/model_hgb.pkl
+2026-05-03 08:17:54,003 [WARNING]   MISSING: Produit - XGBoost at /app/model_xgb.pkl
+2026-05-03 08:17:54,003 [WARNING]   MISSING: Produit - Reg Scaler at /app/reg_scaler.pkl
+2026-05-03 08:17:54,004 [WARNING]   MISSING: Produit - CL5 bundle at /app/model_cl5.pkl
+2026-05-03 08:17:56,385 [INFO]   OK loaded: Qualite - Classification
+2026-05-03 08:17:56,442 [INFO]   OK loaded: Qualite - Regression
+2026-05-03 08:17:56,479 [INFO]   OK loaded: Qualite - Clustering
+2026-05-03 08:17:56,487 [INFO]   OK loaded: Qualite - Scaler Reg
+2026-05-03 08:17:56,496 [INFO]   OK loaded: Qualite - Scaler Clust
+2026-05-03 08:17:56,497 [WARNING]   MISSING: Finance - KMeans at /app/kmeans_model.pkl
+2026-05-03 08:17:56,498 [WARNING]   MISSING: Finance - Scaler at /app/scaler.pkl
+2026-05-03 08:17:56,499 [WARNING]   MISSING: Produit - HistGBM at /app/model_hgb.pkl
+2026-05-03 08:17:56,500 [WARNING]   MISSING: Produit - XGBoost at /app/model_xgb.pkl
+2026-05-03 08:17:56,501 [WARNING]   MISSING: Produit - Reg Scaler at /app/reg_scaler.pkl
+2026-05-03 08:17:56,502 [WARNING]   MISSING: Produit - CL5 bundle at /app/model_cl5.pkl
+2026-05-03 08:17:59,322 [INFO]   OK loaded: Qualite - Classification
+2026-05-03 08:17:59,389 [INFO]   OK loaded: Qualite - Regression
+2026-05-03 08:17:59,419 [INFO]   OK loaded: Qualite - Clustering
+2026-05-03 08:17:59,426 [INFO]   OK loaded: Qualite - Scaler Reg
+2026-05-03 08:17:59,434 [INFO]   OK loaded: Qualite - Scaler Clust
+2026-05-03 08:17:59,434 [WARNING]   MISSING: Finance - KMeans at /app/kmeans_model.pkl
+2026-05-03 08:17:59,435 [WARNING]   MISSING: Finance - Scaler at /app/scaler.pkl
+2026-05-03 08:17:59,436 [WARNING]   MISSING: Produit - HistGBM at /app/model_hgb.pkl
+2026-05-03 08:17:59,437 [WARNING]   MISSING: Produit - XGBoost at /app/model_xgb.pkl
+2026-05-03 08:17:59,437 [WARNING]   MISSING: Produit - Reg Scaler at /app/reg_scaler.pkl
+2026-05-03 08:17:59,438 [WARNING]   MISSING: Produit - CL5 bundle at /app/model_cl5.pkl
+2026-05-03 08:18:02,927 [INFO]   OK loaded: Qualite - Classification
+2026-05-03 08:18:02,979 [INFO]   OK loaded: Qualite - Regression
+2026-05-03 08:18:03,007 [INFO]   OK loaded: Qualite - Clustering
+2026-05-03 08:18:03,013 [INFO]   OK loaded: Qualite - Scaler Reg
+2026-05-03 08:18:03,018 [INFO]   OK loaded: Qualite - Scaler Clust
+2026-05-03 08:18:03,019 [WARNING]   MISSING: Finance - KMeans at /app/kmeans_model.pkl
+2026-05-03 08:18:03,020 [WARNING]   MISSING: Finance - Scaler at /app/scaler.pkl
+2026-05-03 08:18:03,020 [WARNING]   MISSING: Produit - HistGBM at /app/model_hgb.pkl
+2026-05-03 08:18:03,021 [WARNING]   MISSING: Produit - XGBoost at /app/model_xgb.pkl
+2026-05-03 08:18:03,022 [WARNING]   MISSING: Produit - Reg Scaler at /app/reg_scaler.pkl
+2026-05-03 08:18:03,024 [WARNING]   MISSING: Produit - CL5 bundle at /app/model_cl5.pkl
+2026-05-03 08:18:08,413 [INFO]   OK loaded: Qualite - Classification
+2026-05-03 08:18:08,480 [INFO]   OK loaded: Qualite - Regression
+2026-05-03 08:18:08,513 [INFO]   OK loaded: Qualite - Clustering
+2026-05-03 08:18:08,519 [INFO]   OK loaded: Qualite - Scaler Reg
+2026-05-03 08:18:08,525 [INFO]   OK loaded: Qualite - Scaler Clust
+2026-05-03 08:18:08,526 [WARNING]   MISSING: Finance - KMeans at /app/kmeans_model.pkl
+2026-05-03 08:18:08,526 [WARNING]   MISSING: Finance - Scaler at /app/scaler.pkl
+2026-05-03 08:18:08,527 [WARNING]   MISSING: Produit - HistGBM at /app/model_hgb.pkl
+2026-05-03 08:18:08,527 [WARNING]   MISSING: Produit - XGBoost at /app/model_xgb.pkl
+2026-05-03 08:18:08,528 [WARNING]   MISSING: Produit - Reg Scaler at /app/reg_scaler.pkl
+2026-05-03 08:18:08,528 [WARNING]   MISSING: Produit - CL5 bundle at /app/model_cl5.pkl
+2026-05-03 08:18:17,189 [INFO]   OK loaded: Qualite - Classification
+2026-05-03 08:18:17,242 [INFO]   OK loaded: Qualite - Regression
+2026-05-03 08:18:17,288 [INFO]   OK loaded: Qualite - Clustering
+2026-05-03 08:18:17,296 [INFO]   OK loaded: Qualite - Scaler Reg
+2026-05-03 08:18:17,305 [INFO]   OK loaded: Qualite - Scaler Clust
+2026-05-03 08:18:17,306 [WARNING]   MISSING: Finance - KMeans at /app/kmeans_model.pkl
+2026-05-03 08:18:17,307 [WARNING]   MISSING: Finance - Scaler at /app/scaler.pkl
+2026-05-03 08:18:17,308 [WARNING]   MISSING: Produit - HistGBM at /app/model_hgb.pkl
+2026-05-03 08:18:17,309 [WARNING]   MISSING: Produit - XGBoost at /app/model_xgb.pkl
+2026-05-03 08:18:17,309 [WARNING]   MISSING: Produit - Reg Scaler at /app/reg_scaler.pkl
+2026-05-03 08:18:17,310 [WARNING]   MISSING: Produit - CL5 bundle at /app/model_cl5.pkl
+2026-05-03 08:18:32,621 [INFO]   OK loaded: Qualite - Classification
+2026-05-03 08:18:32,670 [INFO]   OK loaded: Qualite - Regression
+2026-05-03 08:18:32,700 [INFO]   OK loaded: Qualite - Clustering
+2026-05-03 08:18:32,710 [INFO]   OK loaded: Qualite - Scaler Reg
+2026-05-03 08:18:32,720 [INFO]   OK loaded: Qualite - Scaler Clust
+2026-05-03 08:18:32,721 [WARNING]   MISSING: Finance - KMeans at /app/kmeans_model.pkl
+2026-05-03 08:18:32,721 [WARNING]   MISSING: Finance - Scaler at /app/scaler.pkl
+2026-05-03 08:18:32,722 [WARNING]   MISSING: Produit - HistGBM at /app/model_hgb.pkl
+2026-05-03 08:18:32,723 [WARNING]   MISSING: Produit - XGBoost at /app/model_xgb.pkl
+2026-05-03 08:18:32,723 [WARNING]   MISSING: Produit - Reg Scaler at /app/reg_scaler.pkl
+2026-05-03 08:18:32,724 [WARNING]   MISSING: Produit - CL5 bundle at /app/model_cl5.pkl
+2026-05-03 08:19:00,983 [INFO]   OK loaded: Qualite - Classification
+2026-05-03 08:19:01,060 [INFO]   OK loaded: Qualite - Regression
+2026-05-03 08:19:01,112 [INFO]   OK loaded: Qualite - Clustering
+2026-05-03 08:19:01,119 [INFO]   OK loaded: Qualite - Scaler Reg
+2026-05-03 08:19:01,123 [INFO]   OK loaded: Qualite - Scaler Clust
+2026-05-03 08:19:01,124 [WARNING]   MISSING: Finance - KMeans at /app/kmeans_model.pkl
+2026-05-03 08:19:01,125 [WARNING]   MISSING: Finance - Scaler at /app/scaler.pkl
+2026-05-03 08:19:01,126 [WARNING]   MISSING: Produit - HistGBM at /app/model_hgb.pkl
+2026-05-03 08:19:01,127 [WARNING]   MISSING: Produit - XGBoost at /app/model_xgb.pkl
+2026-05-03 08:19:01,127 [WARNING]   MISSING: Produit - Reg Scaler at /app/reg_scaler.pkl
+2026-05-03 08:19:01,128 [WARNING]   MISSING: Produit - CL5 bundle at /app/model_cl5.pkl

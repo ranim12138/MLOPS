@@ -1,0 +1,166 @@
+groups:
+  # ============================================================
+  # GROUP 1: Traffic & Latency Alerts
+  # ============================================================
+  - name: eventzilla_traffic_latency
+    interval: 10s
+    rules:
+
+      # HIGH LATENCY — p95 > 1 second
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(eventzilla_request_duration_seconds_bucket[1m])) > 1.0
+        for: 30s
+        labels:
+          severity: warning
+          team: mlops
+        annotations:
+          summary: "High API latency detected"
+          description: "P95 latency is {{ $value | printf \"%.2f\" }}s (threshold: 1.0s). Endpoint may be overloaded."
+
+      # CRITICAL LATENCY — p95 > 3 seconds
+      - alert: CriticalLatency
+        expr: histogram_quantile(0.95, rate(eventzilla_request_duration_seconds_bucket[1m])) > 3.0
+        for: 15s
+        labels:
+          severity: critical
+          team: mlops
+        annotations:
+          summary: "CRITICAL: API latency very high"
+          description: "P95 latency is {{ $value | printf \"%.2f\" }}s — possible system overload or resource exhaustion."
+
+      # HIGH TRAFFIC — more than 50 req/min
+      - alert: HighTraffic
+        expr: rate(eventzilla_requests_total[1m]) * 60 > 50
+        for: 30s
+        labels:
+          severity: warning
+          team: mlops
+        annotations:
+          summary: "High traffic detected"
+          description: "Request rate is {{ $value | printf \"%.0f\" }} req/min (threshold: 50)."
+
+  # ============================================================
+  # GROUP 2: Error Rate Alerts
+  # ============================================================
+  - name: eventzilla_errors
+    interval: 10s
+    rules:
+
+      # HIGH ERROR RATE — > 10% of requests failing
+      - alert: HighErrorRate
+        expr: >
+          rate(eventzilla_requests_total{status=~"5.."}[2m])
+          /
+          rate(eventzilla_requests_total[2m]) > 0.10
+        for: 30s
+        labels:
+          severity: warning
+          team: mlops
+        annotations:
+          summary: "High error rate on EventZilla API"
+          description: "Error rate is {{ $value | printf \"%.1f%%\" }} (threshold: 10%)."
+
+      # CRITICAL ERROR RATE — > 25%
+      - alert: CriticalErrorRate
+        expr: >
+          rate(eventzilla_requests_total{status=~"5.."}[2m])
+          /
+          rate(eventzilla_requests_total[2m]) > 0.25
+        for: 15s
+        labels:
+          severity: critical
+          team: mlops
+        annotations:
+          summary: "CRITICAL: Very high error rate"
+          description: "Error rate is {{ $value | printf \"%.1f%%\" }} — immediate attention required."
+
+      # API DOWN — no requests in 2 minutes (during business hours)
+      - alert: APIDown
+        expr: absent(rate(eventzilla_requests_total[2m]))
+        for: 2m
+        labels:
+          severity: critical
+          team: mlops
+        annotations:
+          summary: "EventZilla API appears to be down"
+          description: "No requests received in the last 2 minutes."
+
+  # ============================================================
+  # GROUP 3: Model Performance / Accuracy Alerts
+  # ============================================================
+  - name: eventzilla_model_performance
+    interval: 15s
+    rules:
+
+      # ACCURACY DROP > 5% from baseline
+      - alert: ModelAccuracyDrop
+        expr: eventzilla_accuracy_drop > 5
+        for: 30s
+        labels:
+          severity: warning
+          team: mlops
+        annotations:
+          summary: "Model accuracy degradation detected"
+          description: "Model '{{ $labels.model_type }}' accuracy dropped {{ $value | printf \"%.1f\" }}% below baseline. Consider retraining."
+
+      # ACCURACY DROP > 10% — critical
+      - alert: ModelAccuracyCritical
+        expr: eventzilla_accuracy_drop > 10
+        for: 15s
+        labels:
+          severity: critical
+          team: mlops
+        annotations:
+          summary: "CRITICAL: Severe model accuracy degradation"
+          description: "Model '{{ $labels.model_type }}' accuracy dropped {{ $value | printf \"%.1f\" }}% — RETRAINING REQUIRED."
+
+      # LOW CONFIDENCE — average confidence below 0.55
+      - alert: LowModelConfidence
+        expr: histogram_quantile(0.5, rate(eventzilla_model_confidence_bucket[5m])) < 0.55
+        for: 1m
+        labels:
+          severity: warning
+          team: mlops
+        annotations:
+          summary: "Low model prediction confidence"
+          description: "Median confidence for '{{ $labels.model_type }}' is {{ $value | printf \"%.2f\" }} (threshold: 0.55)."
+
+  # ============================================================
+  # GROUP 4: Data Drift Alerts
+  # ============================================================
+  - name: eventzilla_data_drift
+    interval: 15s
+    rules:
+
+      # DATA DRIFT DETECTED — score > 0.4
+      - alert: DataDriftDetected
+        expr: eventzilla_drift_score > 0.4
+        for: 30s
+        labels:
+          severity: warning
+          team: mlops
+        annotations:
+          summary: "Data drift detected on input feature"
+          description: "Feature '{{ $labels.feature }}' drift score is {{ $value | printf \"%.3f\" }} (threshold: 0.4). Input distribution has shifted."
+
+      # HIGH DRIFT — score > 0.7
+      - alert: HighDataDrift
+        expr: eventzilla_drift_score > 0.7
+        for: 15s
+        labels:
+          severity: critical
+          team: mlops
+        annotations:
+          summary: "CRITICAL: High data drift on feature"
+          description: "Feature '{{ $labels.feature }}' drift score is {{ $value | printf \"%.3f\" }} — model predictions may be unreliable. Retraining recommended."
+
+      # DATA QUALITY — missing values increasing
+      - alert: DataQualityIssue
+        expr: rate(eventzilla_missing_values_total[5m]) > 0.5
+        for: 1m
+        labels:
+          severity: warning
+          team: mlops
+        annotations:
+          summary: "Data quality issue: missing values increasing"
+          description: "Feature '{{ $labels.feature }}' in '{{ $labels.endpoint }}' is receiving {{ $value | printf \"%.1f\" }} missing values/sec."

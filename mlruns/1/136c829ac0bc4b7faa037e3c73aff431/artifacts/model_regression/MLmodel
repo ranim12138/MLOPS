@@ -1,0 +1,21 @@
+artifact_path: model_regression
+flavors:
+  python_function:
+    data: model.xgb
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.xgboost
+    python_version: 3.13.7
+  xgboost:
+    code: null
+    data: model.xgb
+    model_class: xgboost.sklearn.XGBRegressor
+    model_format: xgb
+    xgb_version: 2.1.1
+mlflow_version: 2.21.3
+model_size_bytes: 250490
+model_uuid: 48a038edf1bb4e2cae771b45d97b92d0
+prompts: null
+run_id: 136c829ac0bc4b7faa037e3c73aff431
+utc_time_created: '2026-04-26 08:49:01.574556'

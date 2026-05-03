@@ -1,0 +1,118 @@
+services:
+
+  # ============================================================
+  # Flask API — EventZilla ML with Prometheus metrics
+  # ============================================================
+  flask-api:
+    build: .
+    container_name: eventzilla_ml_api
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./models:/app/models
+      - ./logs:/app/logs
+    restart: unless-stopped
+    networks:
+      - eventzilla_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # ============================================================
+  # MLflow UI — Experiment tracking
+  # ============================================================
+  mlflow-ui:
+    image: python:3.11-slim
+    container_name: eventzilla_mlflow_ui
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./mlflow.db:/mlflow.db
+    working_dir: /
+    command: >
+      bash -c "pip install mlflow==2.21.3 -q &&
+               mlflow ui --host 0.0.0.0 --port 5001
+               --backend-store-uri sqlite:///mlflow.db"
+    restart: unless-stopped
+    networks:
+      - eventzilla_net
+
+  # ============================================================
+  # Prometheus — Metrics collection
+  # ============================================================
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    platform: linux/amd64
+    container_name: eventzilla_prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./alerting_rules.yml:/etc/prometheus/alerting_rules.yml
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/etc/prometheus/console_libraries"
+      - "--web.console.templates=/etc/prometheus/consoles"
+      - "--web.enable-lifecycle"
+      - "--storage.tsdb.retention.time=15d"
+    restart: unless-stopped
+    networks:
+      - eventzilla_net
+    depends_on:
+      - flask-api
+
+  # ============================================================
+  # Grafana — Visualization & Dashboards
+  # ============================================================
+  grafana:
+    image: grafana/grafana:10.2.0
+    platform: linux/amd64
+    container_name: eventzilla_grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=eventzilla123
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/dashboards/eventzilla_dashboard.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/etc/grafana/dashboards
+      - grafana_data:/var/lib/grafana
+    restart: unless-stopped
+    networks:
+      - eventzilla_net
+    depends_on:
+      - prometheus
+
+  # ============================================================
+  # Alertmanager — Alert routing & notifications
+  # ============================================================
+  alertmanager:
+    image: prom/alertmanager:v0.26.0
+    platform: linux/amd64
+    container_name: eventzilla_alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml
+      - alertmanager_data:/alertmanager
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+    restart: unless-stopped
+    networks:
+      - eventzilla_net
+
+volumes:
+  prometheus_data:
+  grafana_data:
+  alertmanager_data:
+
+networks:
+  eventzilla_net:
+    driver: bridge

@@ -1,0 +1,22 @@
+artifact_path: file:C:/eventzilla_mlops/mlruns/1/models/m-e586b753929f495fb382976ab9346445/artifacts
+flavors:
+  python_function:
+    data: model.ubj
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.xgboost
+    python_version: 3.13.7
+  xgboost:
+    code: null
+    data: model.ubj
+    model_class: xgboost.sklearn.XGBRegressor
+    model_format: ubj
+    xgb_version: 2.1.1
+mlflow_version: 3.11.1
+model_id: m-e586b753929f495fb382976ab9346445
+model_size_bytes: 250490
+model_uuid: m-e586b753929f495fb382976ab9346445
+prompts: null
+run_id: a4b916350cfd4afaa68626e25476de87
+utc_time_created: '2026-04-25 09:53:52.165535'
