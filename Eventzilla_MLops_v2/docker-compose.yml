@@ -1,0 +1,198 @@
+# ══════════════════════════════════════════════════════════════════════════════
+#  MLOps Workshop — docker-compose.yml (EventZilla Edition)
+#
+#  Services:
+#    mlflow      → experiment tracking UI         (port 5000)
+#    trainer     → run full retrain cycle once
+#    api         → REST prediction API            (port 8000)
+#    alertmanager→ alert routing                  (port 9093)
+#    prometheus  → metrics scraper                (port 9090)
+#    grafana     → live monitoring dashboards     (port 3000)
+#
+#  After `docker compose up`:
+#    MLflow      → http://localhost:5000
+#    API + Docs  → http://localhost:8000/docs
+#    Alertmanager→ http://localhost:9093
+#    Prometheus  → http://localhost:9090
+#    Grafana     → http://localhost:3000  (see GF_SECURITY_ADMIN_* in .env)
+#
+#  Setup:
+#    cp .env.example .env  →  fill in DB_PASSWORD and GF_SECURITY_ADMIN_PASSWORD
+#    docker compose up
+# ══════════════════════════════════════════════════════════════════════════════
+
+x-env-file: &env_file
+  - .env
+
+services:
+
+  # ── Build image once, all other services reuse it ─────────────────────────
+  build-image:
+    image: eventzilla-mlops:latest
+    build: .
+    command: echo "Image built successfully"
+    restart: "no"
+
+  # ── MLflow Tracking Server ─────────────────────────────────────────────────
+  mlflow:
+    image: eventzilla-mlops:latest
+    depends_on:
+      build-image:
+        condition: service_completed_successfully
+    command:
+      - mlflow
+      - server
+      - --backend-store-uri
+      - sqlite:////mlruns/mlflow.db
+      - --default-artifact-root
+      - /mlruns
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --allowed-hosts
+      - "*"
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlruns
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --max-time 3 http://127.0.0.1:5000/ > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 35s
+
+  # ── Training Job (runs once then exits) ───────────────────────────────────
+  trainer:
+    image: eventzilla-mlops:latest
+    command: python main.py retrain --objective all
+    env_file: *env_file
+    environment:
+      - GIT_PYTHON_REFRESH=quiet
+      - MLFLOW_TRACKING_URI=${MLFLOW_TRACKING_URI}
+      - DB_URI=${DB_URI}
+      - RIDGE_ALPHA=${RIDGE_ALPHA}
+      - LASSO_ALPHA=${LASSO_ALPHA}
+      - RF_N_ESTIMATORS=${RF_N_ESTIMATORS}
+      - RF_MAX_DEPTH=${RF_MAX_DEPTH}
+      - XGB_N_ESTIMATORS=${XGB_N_ESTIMATORS}
+      - XGB_MAX_DEPTH=${XGB_MAX_DEPTH}
+      - XGB_LR=${XGB_LR}
+      - KMEANS_K=${KMEANS_K}
+      - GMM_K=${GMM_K}
+      - IF_CONTAMINATION=${IF_CONTAMINATION}
+      - CLUSTERING_MAX_SAMPLES=${CLUSTERING_MAX_SAMPLES}
+      - MODEL_DIR=${MODEL_DIR}
+      - ARTIFACT_DIR=${ARTIFACT_DIR}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - model_data:/app/models
+      - ./mlruns:/mlruns
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    restart: "no"
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  # ── REST API ───────────────────────────────────────────────────────────────
+  api:
+    image: eventzilla-mlops:latest
+    command: uvicorn api:app --host 0.0.0.0 --port 8000
+    env_file: *env_file
+    environment:
+      - MLFLOW_TRACKING_URI=${MLFLOW_TRACKING_URI}
+      - DB_URI=${DB_URI}
+      - MODEL_DIR=${MODEL_DIR}
+      - ARTIFACT_DIR=${ARTIFACT_DIR}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8000:8000"
+    volumes:
+      - model_data:/app/models
+      - ./mlruns:/mlruns
+    depends_on:
+      trainer:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Alertmanager ──────────────────────────────────────────────────────────
+  alertmanager:
+    image: prom/alertmanager:latest
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+      - "--log.level=info"
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # ── Prometheus ─────────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerting_rules.yml:/etc/prometheus/alerting_rules.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - api
+      - alertmanager
+    restart: unless-stopped
+
+  # ── Grafana ────────────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:latest
+    env_file: *env_file
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER}
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+      - ./monitoring/grafana-dashboard-provider.yml:/etc/grafana/provisioning/dashboards/provider.yml:ro
+      - ./monitoring/eventzilla-dashboard.json:/etc/grafana/dashboards/eventzilla-dashboard.json:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  # ── Web App (static HTML served via nginx) ────────────────────────────────
+  webapp:
+    image: nginx:alpine
+    ports:
+      - "8501:80"
+    volumes:
+      - ./webapp:/usr/share/nginx/html:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  model_data:
+  prometheus_data:
+  grafana_data:

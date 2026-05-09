@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EventZilla MLOps — Intelligence Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #0a0c10;
+  --surface:  #111318;
+  --card:     #161b24;
+  --border:   #1e2433;
+  --green:    #4ade80;
+  --blue:     #60a5fa;
+  --amber:    #f59e0b;
+  --purple:   #a78bfa;
+  --danger:   #ef4444;
+  --text:     #e8eaf0;
+  --muted:    #6b7280;
+  --font-d:   'Syne', sans-serif;
+  --font-b:   'DM Sans', sans-serif;
+  --font-m:   'DM Mono', monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-b);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(74,222,128,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(74,222,128,.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none; z-index: 0;
+}
+
+.wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+/* ── Header ── */
+header {
+  display: flex; align-items: center; gap: 20px;
+  margin-bottom: 40px; padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.logo {
+  width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--green), #22c55e);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-d); font-weight: 800; font-size: 18px; color: #0a0c10;
+  box-shadow: 0 0 30px rgba(74,222,128,.3);
+}
+.header-text h1 {
+  font-family: var(--font-d); font-size: 24px; font-weight: 800;
+  background: linear-gradient(135deg, #fff, var(--green));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.header-text p { font-size: 12px; color: var(--muted); margin-top: 3px; font-family: var(--font-m); }
+
+.api-bar {
+  display: flex; gap: 8px; align-items: center;
+  margin-left: auto; flex-wrap: wrap;
+}
+.api-bar input {
+  padding: 7px 12px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font-family: var(--font-m); font-size: 12px; width: 220px;
+}
+.api-bar input:focus { outline: none; border-color: var(--green); }
+.api-bar button {
+  padding: 7px 14px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--text); cursor: pointer; font-size: 12px;
+  font-family: var(--font-m); transition: all .15s;
+}
+.api-bar button:hover { border-color: var(--green); color: var(--green); }
+#health-badge {
+  padding: 5px 12px; border-radius: 20px; font-size: 11px;
+  font-family: var(--font-m); font-weight: 500;
+  background: rgba(74,222,128,.08); color: var(--green);
+  border: 1px solid rgba(74,222,128,.3);
+}
+#health-badge.down {
+  background: rgba(239,68,68,.08); color: var(--danger);
+  border-color: rgba(239,68,68,.3);
+}
+
+/* ── Tabs ── */
+.tabs {
+  display: flex; gap: 4px; margin-bottom: 32px;
+  background: var(--surface); padding: 4px;
+  border-radius: 12px; border: 1px solid var(--border);
+}
+.tab {
+  flex: 1; padding: 10px 12px; border: none;
+  background: transparent; color: var(--muted);
+  font-family: var(--font-d); font-weight: 600; font-size: 13px;
+  border-radius: 9px; cursor: pointer; transition: all .2s; text-align: center;
+}
+.tab.active { background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.tab:hover:not(.active) { color: var(--text); }
+
+/* ── Panels ── */
+.panel { display: none; }
+.panel.active { display: block; animation: fadeIn .25s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+/* ── Cards ── */
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 28px; margin-bottom: 20px;
+}
+.card-title {
+  font-family: var(--font-d); font-size: 12px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 16px;
+}
+.card-desc { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+
+/* ── Form grid ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media(max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+label {
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .06em; font-family: var(--font-m);
+}
+select, input[type=number] {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 9px; padding: 10px 14px;
+  color: var(--text); font-family: var(--font-b); font-size: 14px;
+  transition: border-color .15s; -webkit-appearance: none;
+}
+select:focus, input:focus {
+  outline: none; border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(74,222,128,.08);
+}
+select option { background: var(--card); }
+
+/* ── Buttons ── */
+.btn {
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px; width: 100%; margin-top: 22px;
+  padding: 13px 28px; border-radius: 10px;
+  font-family: var(--font-d); font-weight: 700; font-size: 15px;
+  border: none; cursor: pointer; transition: all .18s;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: none; }
+.btn-clf  { background: var(--purple); color: #0a0c10; }
+.btn-clf:hover  { background: #8b5cf6; box-shadow: 0 8px 24px rgba(167,139,250,.25); }
+.btn-reg  { background: var(--blue); color: #0a0c10; }
+.btn-reg:hover  { background: #3b82f6; box-shadow: 0 8px 24px rgba(96,165,250,.25); }
+.btn-cl   { background: var(--amber); color: #0a0c10; }
+.btn-cl:hover   { background: #d97706; box-shadow: 0 8px 24px rgba(245,158,11,.25); }
+.btn-ret  { background: #fb923c; color: #0a0c10; flex: 0 0 auto; width: auto; margin-top: 0; padding: 10px 22px; }
+.btn-ret:hover  { background: #ea580c; box-shadow: 0 8px 24px rgba(251,146,60,.25); }
+.btn-info { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+.btn-info:hover { border-color: var(--green); color: var(--green); }
+
+/* ── Result boxes ── */
+.result-box {
+  display: none; border-radius: 12px; padding: 24px;
+  margin-top: 20px; border: 1px solid; animation: fadeIn .3s ease;
+}
+.res-clf-ok   { background: rgba(167,139,250,.06); border-color: rgba(167,139,250,.25); }
+.res-clf-risk { background: rgba(239,68,68,.06);   border-color: rgba(239,68,68,.25); }
+.res-reg      { background: rgba(96,165,250,.06);  border-color: rgba(96,165,250,.25); }
+.res-cl       { background: rgba(245,158,11,.06);  border-color: rgba(245,158,11,.25); }
+.res-ret      { background: rgba(74,222,128,.06);  border-color: rgba(74,222,128,.25); }
+.res-info     { background: rgba(74,222,128,.04);  border-color: rgba(74,222,128,.15); }
+.res-error    { background: rgba(239,68,68,.06);   border-color: rgba(239,68,68,.3); }
+
+.result-label {
+  font-size: 11px; font-family: var(--font-m); font-weight: 600;
+  text-transform: uppercase; letter-spacing: .08em; opacity: .75; margin-bottom: 8px;
+}
+.result-value {
+  font-family: var(--font-d); font-size: 42px; font-weight: 800;
+  line-height: 1; margin-bottom: 10px;
+}
+.result-sub { font-size: 13px; color: var(--muted); line-height: 1.7; }
+.metric-row {
+  display: flex; flex-wrap: wrap; gap: 24px;
+  margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);
+}
+.metric-k { font-size: 10px; font-family: var(--font-m); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.metric-v { font-size: 16px; font-weight: 600; font-family: var(--font-m); margin-top: 3px; }
+.model-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px; border-radius: 20px; font-size: 11px;
+  font-family: var(--font-m); background: var(--surface);
+  border: 1px solid var(--border); color: var(--muted); margin-top: 14px;
+}
+
+/* Chips */
+.chip {
+  display: inline-block; padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-family: var(--font-m); font-weight: 600; margin: 2px;
+}
+.chip-ok     { background: rgba(74,222,128,.12);  color: var(--green);  border: 1px solid rgba(74,222,128,.3); }
+.chip-risk   { background: rgba(239,68,68,.12);   color: var(--danger); border: 1px solid rgba(239,68,68,.3); }
+.chip-blue   { background: rgba(96,165,250,.12);  color: var(--blue);   border: 1px solid rgba(96,165,250,.3); }
+.chip-amber  { background: rgba(245,158,11,.12);  color: var(--amber);  border: 1px solid rgba(245,158,11,.3); }
+.chip-purple { background: rgba(167,139,250,.12); color: var(--purple); border: 1px solid rgba(167,139,250,.3); }
+
+/* Cluster comparison strip */
+.cmp-strip { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-top: 8px; }
+@media(max-width: 640px) { .cmp-strip { grid-template-columns: 1fr; } }
+.cmp-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.cmp-title { font-size: 10px; font-family: var(--font-m); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+.cmp-val { font-size: 18px; font-weight: 700; font-family: var(--font-d); }
+.cmp-sub { font-size: 11px; color: var(--muted); margin-top: 3px; font-family: var(--font-m); }
+
+/* Retrain row */
+.retrain-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.retrain-row .field { flex: 1; min-width: 200px; }
+
+/* Spinner */
+.spinner {
+  display: none; width: 18px; height: 18px;
+  border: 2px solid rgba(10,12,16,.3);
+  border-top-color: rgba(10,12,16,.9);
+  border-radius: 50%; animation: spin .6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading .spinner { display: block; }
+.loading .btn-text { display: none; }
+
+/* Code block */
+.code-block {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; font-family: var(--font-m); font-size: 12px; color: #a5b4fc;
+  overflow-x: auto; white-space: pre; line-height: 1.7; margin-top: 0;
+}
+
+.sep { height: 1px; background: var(--border); margin: 18px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ── Header ── -->
+<header>
+  <div class="logo">EZ</div>
+  <div class="header-text">
+    <h1>EventZilla MLOps Dashboard</h1>
+    <p>Classification · Regression · Clustering — 10 models · 3 objectives</p>
+  </div>
+  <div class="api-bar">
+    <input id="apiBase" value="http://localhost:8000" placeholder="API base URL" />
+    <button onclick="checkHealth()">Check Health</button>
+    <span id="health-badge" class="down">—</span>
+  </div>
+</header>
+
+<!-- ── Tabs ── -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('clf',this)">🎯 Confirmation Risk</button>
+  <button class="tab"        onclick="switchTab('reg',this)">💰 Price Prediction</button>
+  <button class="tab"        onclick="switchTab('cl', this)">🔍 Segment Analysis</button>
+  <button class="tab"        onclick="switchTab('ops',this)">⚙️ Pipeline &amp; Info</button>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     CLASSIFICATION PANEL
+══════════════════════════════════════ -->
+<div id="panel-clf" class="panel active">
+  <div class="card">
+    <div class="card-title">Reservation Confirmation Risk · Best of LogisticRegression / HistGBM / GradientBoosting</div>
+    <div class="card-desc">
+      Predicts whether a reservation will be confirmed
+      (<code style="color:var(--purple);font-family:var(--font-m)">is_acceptee</code>).
+      A confirmation probability below 35% triggers <strong>KPI M21</strong> — the provider coaching flag.
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label>Booked Count</label>
+        <input type="number" id="clf-bookedcount" value="15" min="0" /></div>
+      <div class="field"><label>Capacity</label>
+        <input type="number" id="clf-capacity" value="200" min="1" /></div>
+      <div class="field"><label>Ticket Price (TND)</label>
+        <input type="number" id="clf-ticket_price" value="80" min="0" step="0.01" /></div>
+      <div class="field"><label>Budget (TND)</label>
+        <input type="number" id="clf-budget" value="8000" min="0" step="100" /></div>
+      <div class="field"><label>Month</label>
+        <select id="clf-month">
+          <option value="1">January</option><option value="2">February</option>
+          <option value="3">March</option><option value="4">April</option>
+          <option value="5">May</option><option value="6" selected>June</option>
+          <option value="7">July</option><option value="8">August</option>
+          <option value="9">September</option><option value="10">October</option>
+          <option value="11">November</option><option value="12">December</option>
+        </select></div>
+      <div class="field"><label>Quarter</label>
+        <input type="number" id="clf-quarter" value="2" min="1" max="4" /></div>
+      <div class="field"><label>Year</label>
+        <input type="number" id="clf-year" value="2024" /></div>
+      <div class="field"><label>Avg Provider Rating (1–5)</label>
+        <input type="number" id="clf-avg_provider_rating" value="4.2" min="1" max="5" step="0.1" /></div>
+      <div class="field"><label>Avg Resolution Days</label>
+        <input type="number" id="clf-avg_resolution_days" value="3" min="0" step="0.5" /></div>
+      <div class="field"><label>Service Type</label>
+        <select id="clf-service_type_enc">
+          <option value="0">Catering</option><option value="1" selected>Photography</option>
+          <option value="2">Music</option><option value="3">Decoration</option>
+          <option value="4">Security</option>
+        </select></div>
+      <div class="field"><label>City</label>
+        <select id="clf-city_enc">
+          <option value="0" selected>Tunis</option><option value="1">Sfax</option>
+          <option value="2">Sousse</option><option value="3">Bizerte</option>
+          <option value="4">Nabeul</option>
+        </select></div>
+      <div class="field"><label>Event Type</label>
+        <select id="clf-event_type_enc">
+          <option value="0">Birthday</option><option value="1">Corporate</option>
+          <option value="2" selected>Wedding</option><option value="3">Gala</option>
+          <option value="4">Conference</option>
+        </select></div>
+      <div class="field"><label>Subcategory</label>
+        <select id="clf-subcategory_enc">
+          <option value="0" selected>Premium</option>
+          <option value="1">Standard</option><option value="2">Budget</option>
+        </select></div>
+    </div>
+
+    <button class="btn btn-clf" id="btn-clf" onclick="runPredict('clf')">
+      <div class="spinner" id="sp-clf"></div>
+      <span class="btn-text">🎯 Predict Confirmation Risk</span>
+    </button>
+    <div class="result-box" id="res-clf"></div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     REGRESSION PANEL
+══════════════════════════════════════ -->
+<div id="panel-reg" class="panel">
+  <div class="card">
+    <div class="card-title">Service Price Prediction · Best of Ridge / Lasso / RandomForest / XGBoost</div>
+    <div class="card-desc">
+      Predicts the <code style="color:var(--blue);font-family:var(--font-m)">service_price</code>
+      for a reservation based on event and provider characteristics.
+      The best model is auto-selected at training time by R² score.
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label>Booked Count</label>
+        <input type="number" id="reg-bookedcount" value="15" min="0" /></div>
+      <div class="field"><label>Capacity</label>
+        <input type="number" id="reg-capacity" value="200" min="1" /></div>
+      <div class="field"><label>Ticket Price (TND)</label>
+        <input type="number" id="reg-ticket_price" value="80" min="0" step="0.01" /></div>
+      <div class="field"><label>Budget (TND)</label>
+        <input type="number" id="reg-budget" value="8000" min="0" step="100" /></div>
+      <div class="field"><label>Month</label>
+        <select id="reg-month">
+          <option value="1">January</option><option value="2">February</option>
+          <option value="3">March</option><option value="4">April</option>
+          <option value="5">May</option><option value="6" selected>June</option>
+          <option value="7">July</option><option value="8">August</option>
+          <option value="9">September</option><option value="10">October</option>
+          <option value="11">November</option><option value="12">December</option>
+        </select></div>
+      <div class="field"><label>Quarter</label>
+        <input type="number" id="reg-quarter" value="2" min="1" max="4" /></div>
+      <div class="field"><label>Year</label>
+        <input type="number" id="reg-year" value="2024" /></div>
+      <div class="field"><label>Avg Provider Rating (1–5)</label>
+        <input type="number" id="reg-avg_provider_rating" value="4.2" min="1" max="5" step="0.1" /></div>
+      <div class="field"><label>Avg Resolution Days</label>
+        <input type="number" id="reg-avg_resolution_days" value="3" min="0" step="0.5" /></div>
+      <div class="field"><label>Service Type</label>
+        <select id="reg-service_type_enc">
+          <option value="0">Catering</option><option value="1" selected>Photography</option>
+          <option value="2">Music</option><option value="3">Decoration</option>
+          <option value="4">Security</option>
+        </select></div>
+      <div class="field"><label>City</label>
+        <select id="reg-city_enc">
+          <option value="0" selected>Tunis</option><option value="1">Sfax</option>
+          <option value="2">Sousse</option><option value="3">Bizerte</option>
+          <option value="4">Nabeul</option>
+        </select></div>
+      <div class="field"><label>Event Type</label>
+        <select id="reg-event_type_enc">
+          <option value="0">Birthday</option><option value="1">Corporate</option>
+          <option value="2" selected>Wedding</option><option value="3">Gala</option>
+          <option value="4">Conference</option>
+        </select></div>
+      <div class="field"><label>Subcategory</label>
+        <select id="reg-subcategory_enc">
+          <option value="0" selected>Premium</option>
+          <option value="1">Standard</option><option value="2">Budget</option>
+        </select></div>
+    </div>
+
+    <button class="btn btn-reg" id="btn-reg" onclick="runPredict('reg')">
+      <div class="spinner" id="sp-reg"></div>
+      <span class="btn-text">💰 Predict Service Price</span>
+    </button>
+    <div class="result-box" id="res-reg"></div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     CLUSTERING PANEL
+══════════════════════════════════════ -->
+<div id="panel-cl" class="panel">
+  <div class="card">
+    <div class="card-title">Reservation Segmentation · KMeans (CL1) · GMM (CL2) · Isolation Forest (CL6)</div>
+    <div class="card-desc">
+      Identify the market segment a reservation belongs to and detect anomalies.
+      KMeans gives a hard cluster assignment; GMM adds a soft probability per cluster;
+      Isolation Forest flags statistical outliers that may require intervention (KPI M21).
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label>Booked Count</label>
+        <input type="number" id="cl-bookedcount" value="15" min="0" /></div>
+      <div class="field"><label>Capacity</label>
+        <input type="number" id="cl-capacity" value="200" min="1" /></div>
+      <div class="field"><label>Ticket Price (TND)</label>
+        <input type="number" id="cl-ticket_price" value="80" min="0" step="0.01" /></div>
+      <div class="field"><label>Budget (TND)</label>
+        <input type="number" id="cl-budget" value="8000" min="0" step="100" /></div>
+      <div class="field"><label>Month</label>
+        <select id="cl-month">
+          <option value="1">January</option><option value="2">February</option>
+          <option value="3">March</option><option value="4">April</option>
+          <option value="5">May</option><option value="6" selected>June</option>
+          <option value="7">July</option><option value="8">August</option>
+          <option value="9">September</option><option value="10">October</option>
+          <option value="11">November</option><option value="12">December</option>
+        </select></div>
+      <div class="field"><label>Quarter</label>
+        <input type="number" id="cl-quarter" value="2" min="1" max="4" /></div>
+      <div class="field"><label>Year</label>
+        <input type="number" id="cl-year" value="2024" /></div>
+      <div class="field"><label>Avg Provider Rating (1–5)</label>
+        <input type="number" id="cl-avg_provider_rating" value="4.2" min="1" max="5" step="0.1" /></div>
+      <div class="field"><label>Avg Resolution Days</label>
+        <input type="number" id="cl-avg_resolution_days" value="3" min="0" step="0.5" /></div>
+      <div class="field"><label>Service Type</label>
+        <select id="cl-service_type_enc">
+          <option value="0">Catering</option><option value="1" selected>Photography</option>
+          <option value="2">Music</option><option value="3">Decoration</option>
+          <option value="4">Security</option>
+        </select></div>
+      <div class="field"><label>City</label>
+        <select id="cl-city_enc">
+          <option value="0" selected>Tunis</option><option value="1">Sfax</option>
+          <option value="2">Sousse</option><option value="3">Bizerte</option>
+          <option value="4">Nabeul</option>
+        </select></div>
+      <div class="field"><label>Event Type</label>
+        <select id="cl-event_type_enc">
+          <option value="0">Birthday</option><option value="1">Corporate</option>
+          <option value="2" selected>Wedding</option><option value="3">Gala</option>
+          <option value="4">Conference</option>
+        </select></div>
+      <div class="field"><label>Subcategory</label>
+        <select id="cl-subcategory_enc">
+          <option value="0" selected>Premium</option>
+          <option value="1">Standard</option><option value="2">Budget</option>
+        </select></div>
+    </div>
+
+    <button class="btn btn-cl" id="btn-cl" onclick="runPredict('cl')">
+      <div class="spinner" id="sp-cl"></div>
+      <span class="btn-text">🔍 Assign Segment</span>
+    </button>
+    <div class="result-box" id="res-cl"></div>
+  </div>
+
+  <!-- Model roles -->
+  <div class="card">
+    <div class="card-title">Active Clustering Models — Role Summary</div>
+    <div class="cmp-strip">
+      <div class="cmp-card" style="border-color:rgba(74,222,128,.25);background:rgba(74,222,128,.04)">
+        <div class="cmp-title">CL1 — KMeans</div>
+        <div class="cmp-val" style="color:var(--green)">Hard clusters</div>
+        <div class="cmp-sub">Semi-supervised init · Fast predict()</div>
+      </div>
+      <div class="cmp-card" style="border-color:rgba(96,165,250,.25);background:rgba(96,165,250,.04)">
+        <div class="cmp-title">CL2 — Gaussian Mixture</div>
+        <div class="cmp-val" style="color:var(--blue)">Soft clusters</div>
+        <div class="cmp-sub">Probability per cluster · predict_proba()</div>
+      </div>
+      <div class="cmp-card" style="border-color:rgba(245,158,11,.25);background:rgba(245,158,11,.04)">
+        <div class="cmp-title">CL6 — Isolation Forest</div>
+        <div class="cmp-val" style="color:var(--amber)">Anomaly detection</div>
+        <div class="cmp-sub">Flags statistical outliers · KPI M21</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════
+     PIPELINE & INFO PANEL
+══════════════════════════════════════ -->
+<div id="panel-ops" class="panel">
+
+  <div class="card">
+    <div class="card-title">Retrain Pipeline</div>
+    <div class="card-desc">
+      Triggers the full end-to-end cycle: preprocess → train → evaluate → save → MLflow log.
+      Each run creates a new versioned entry in the MLflow Model Registry.
+    </div>
+    <div class="retrain-row">
+      <div class="field">
+        <label>Objective</label>
+        <select id="ret-objective">
+          <option value="all">All (classification + regression + clustering)</option>
+          <option value="classification">Classification only</option>
+          <option value="regression">Regression only</option>
+          <option value="clustering">Clustering only</option>
+        </select>
+      </div>
+      <button class="btn btn-ret" id="btn-ret" onclick="runRetrain()">
+        <div class="spinner" id="sp-ret"></div>
+        <span class="btn-text">▶ Run Pipeline</span>
+      </button>
+    </div>
+    <div class="result-box" id="res-ret"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Model Registry Info</div>
+    <button class="btn btn-info" id="btn-info" onclick="fetchModelInfo()">
+      <div class="spinner" id="sp-info"></div>
+      <span class="btn-text">📋 Fetch Model Info</span>
+    </button>
+    <div class="result-box" id="res-info"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">API Reference — Classification</div>
+    <pre class="code-block">POST http://localhost:8000/predict/classification
+Content-Type: application/json
+
+{
+  "bookedcount": 15,        "capacity": 200,
+  "ticket_price": 80,       "month": 6,
+  "quarter": 2,             "year": 2024,
+  "budget": 8000,           "avg_provider_rating": 4.2,
+  "avg_resolution_days": 3, "service_type_enc": 1,
+  "city_enc": 0,            "event_type_enc": 2,
+  "subcategory_enc": 0
+}
+
+# Response
+{
+  "confirmation_probability": 0.7241,
+  "prediction": 1,
+  "label": "Confirmed",
+  "high_risk": false,
+  "kpi_m21": "OK",
+  "model": "HistGradientBoostingClassifier"
+}</pre>
+  </div>
+
+  <div class="card">
+    <div class="card-title">API Reference — Regression</div>
+    <pre class="code-block">POST http://localhost:8000/predict/regression
+Content-Type: application/json
+{ same 13 features }
+
+# Response
+{
+  "predicted_service_price": 8342.5,
+  "model": "XGBRegressor",
+  "features": { ... }
+}</pre>
+  </div>
+
+  <div class="card">
+    <div class="card-title">API Reference — Clustering</div>
+    <pre class="code-block">POST http://localhost:8000/predict/clustering
+Content-Type: application/json
+{ same 13 features }
+
+# Response
+{
+  "kmeans_cluster": 1,
+  "gmm_cluster": 1,
+  "gmm_probability": 0.8231,
+  "anomaly_label": 1,       // 1 = normal, -1 = anomaly
+  "anomaly_score": 0.0623,
+  "features": { ... }
+}</pre>
+  </div>
+
+</div><!-- /panel-ops -->
+</div><!-- /wrap -->
+
+<script>
+const base = () => document.getElementById('apiBase').value.replace(/\/$/, '');
+const v    = id  => document.getElementById(id)?.value ?? '';
+const n    = id  => parseFloat(v(id));
+
+function getFeatures(p) {
+  return {
+    bookedcount:          n(`${p}-bookedcount`),
+    capacity:             n(`${p}-capacity`),
+    ticket_price:         n(`${p}-ticket_price`),
+    month:                n(`${p}-month`),
+    quarter:              n(`${p}-quarter`),
+    year:                 n(`${p}-year`),
+    budget:               n(`${p}-budget`),
+    avg_provider_rating:  n(`${p}-avg_provider_rating`),
+    avg_resolution_days:  n(`${p}-avg_resolution_days`),
+    service_type_enc:     n(`${p}-service_type_enc`),
+    city_enc:             n(`${p}-city_enc`),
+    event_type_enc:       n(`${p}-event_type_enc`),
+    subcategory_enc:      n(`${p}-subcategory_enc`),
+  };
+}
+
+function setLoading(id, on) {
+  document.getElementById(`btn-${id}`)[on ? 'classList' : 'classList'][on ? 'add' : 'remove']('loading');
+}
+
+function show(id, cls, html) {
+  const el = document.getElementById(`res-${id}`);
+  el.className = `result-box ${cls}`;
+  el.innerHTML = html;
+  el.style.display = 'block';
+}
+
+function errBox(id, msg) {
+  show(id, 'res-error',
+    `<div class="result-label">Error</div>
+     <div style="color:var(--danger);font-family:var(--font-m);font-size:13px">${msg}</div>`);
+}
+
+// Health check
+async function checkHealth() {
+  const badge = document.getElementById('health-badge');
+  badge.textContent = '…'; badge.className = '';
+  try {
+    const d = await (await fetch(`${base()}/health`)).json();
+    const ok = d.classification_ready && d.regression_ready && d.clustering_ready;
+    badge.textContent = ok ? '✅ Online' : '⚠ Partial';
+    badge.className   = ok ? '' : 'down';
+  } catch {
+    badge.textContent = '❌ Offline';
+    badge.className = 'down';
+  }
+}
+
+// Tab switch
+function switchTab(id, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(`panel-${id}`).classList.add('active');
+}
+
+// Segment descriptions
+const SEGMENT = [
+  'Core market — average pricing, moderate confirmation rate',
+  'High-value confirmed — premium services, high reliability',
+  'Budget-sensitive — lower price point, mixed outcomes',
+  'Premium event — high budget, Gala / Wedding profile',
+  'Low-engagement — new providers, limited history',
+  'Mixed profile — diverse event types and sizes',
+];
+
+// Predict dispatcher
+async function runPredict(type) {
+  const prefix   = type;
+  const endpoint = type === 'clf' ? '/predict/classification'
+                 : type === 'reg' ? '/predict/regression'
+                 :                  '/predict/clustering';
+  setLoading(type, true);
+  try {
+    const r = await fetch(`${base()}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(getFeatures(prefix)),
+    });
+    if (!r.ok) throw new Error(await r.text());
+    const d = await r.json();
+
+    // ── Classification ──
+    if (type === 'clf') {
+      const pct    = (d.confirmation_probability * 100).toFixed(1);
+      const isRisk = d.high_risk;
+      const col    = isRisk ? 'var(--danger)' : 'var(--purple)';
+      show('clf', isRisk ? 'res-clf-risk' : 'res-clf-ok', `
+        <div class="result-label">${isRisk ? '⚠ High-Risk Reservation' : '✓ Likely to Confirm'}</div>
+        <div class="result-value" style="color:${col}">${pct}%</div>
+        <div class="result-sub">
+          ${isRisk
+            ? 'Confirmation probability is below the 35% threshold. Flag for provider coaching — KPI M21.'
+            : 'Confirmation probability is healthy. Standard monitoring applies.'}
+        </div>
+        <div class="metric-row">
+          <div><div class="metric-k">Probability</div>
+               <div class="metric-v" style="color:${col}">${pct}%</div></div>
+          <div><div class="metric-k">Prediction</div>
+               <div class="metric-v">${d.label}</div></div>
+          <div><div class="metric-k">KPI M21</div>
+               <div class="metric-v" style="color:${d.kpi_m21==='FLAGGED'?'var(--danger)':'var(--green)'}">${d.kpi_m21}</div></div>
+        </div>
+        <div class="model-badge">Model: ${d.model}</div>
+      `);
+
+    // ── Regression ──
+    } else if (type === 'reg') {
+      const price = d.predicted_service_price.toLocaleString('fr-TN',
+        { style:'currency', currency:'TND', maximumFractionDigits:0 });
+      show('reg', 'res-reg', `
+        <div class="result-label">Predicted Service Price</div>
+        <div class="result-value" style="color:var(--blue)">${price}</div>
+        <div class="result-sub">
+          Auto-selected best regression model by R² score at last training run.
+        </div>
+        <div class="metric-row">
+          <div><div class="metric-k">Model used</div>
+               <div class="metric-v" style="color:var(--blue)">${d.model}</div></div>
+        </div>
+        <div class="model-badge">Model: ${d.model}</div>
+      `);
+
+    // ── Clustering ──
+    } else {
+      const isAnomaly  = d.anomaly_label === -1;
+      const segDesc    = SEGMENT[d.kmeans_cluster] ?? `Segment ${d.kmeans_cluster}`;
+      const anomCol    = isAnomaly ? 'var(--danger)' : 'var(--green)';
+      show('cl', 'res-cl', `
+        <div class="result-label">Segment Assignment</div>
+        <div class="result-value" style="color:var(--amber)">Cluster ${d.kmeans_cluster}</div>
+        <div class="result-sub">${segDesc}</div>
+        <div class="metric-row">
+          <div><div class="metric-k">KMeans Cluster</div>
+               <div class="metric-v" style="color:var(--green)">${d.kmeans_cluster}</div></div>
+          <div><div class="metric-k">GMM Cluster</div>
+               <div class="metric-v" style="color:var(--blue)">${d.gmm_cluster}</div></div>
+          <div><div class="metric-k">GMM Confidence</div>
+               <div class="metric-v" style="color:var(--blue)">${(d.gmm_probability*100).toFixed(1)}%</div></div>
+          <div><div class="metric-k">Anomaly Status</div>
+               <div class="metric-v" style="color:${anomCol}">${isAnomaly ? '⚠ ANOMALY' : '✅ Normal'}</div></div>
+          <div><div class="metric-k">Anomaly Score</div>
+               <div class="metric-v">${d.anomaly_score}</div></div>
+        </div>
+        <div style="margin-top:12px">
+          <span class="chip ${isAnomaly ? 'chip-risk' : 'chip-ok'}">
+            ${isAnomaly ? '⚠ FLAGGED — KPI M21' : '✅ Normal reservation'}
+          </span>
+          <span class="chip chip-amber">KMeans: Cluster ${d.kmeans_cluster}</span>
+          <span class="chip chip-blue">GMM: Cluster ${d.gmm_cluster} · ${(d.gmm_probability*100).toFixed(0)}%</span>
+        </div>
+        <div class="model-badge">KMeans (CL1) · GMM (CL2) · Isolation Forest (CL6)</div>
+      `);
+    }
+  } catch(e) { errBox(type, e.message); }
+  setLoading(type, false);
+}
+
+// Retrain
+async function runRetrain() {
+  setLoading('ret', true);
+  try {
+    const r = await fetch(`${base()}/retrain`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ objective: v('ret-objective') }),
+    });
+    if (!r.ok) throw new Error(await r.text());
+    const d = await r.json();
+    show('ret', 'res-ret', `
+      <div class="result-label">Pipeline Complete</div>
+      <div style="color:var(--green);font-family:var(--font-d);font-weight:700;font-size:18px;margin-bottom:12px">
+        ✅ ${d.message}
+      </div>
+      <pre style="font-size:12px;font-family:var(--font-m);overflow:auto;max-height:200px;
+           background:var(--surface);padding:12px;border-radius:8px;border:1px solid var(--border)
+      ">${JSON.stringify(d.metrics, null, 2)}</pre>
+    `);
+    checkHealth();
+  } catch(e) { errBox('ret', e.message); }
+  setLoading('ret', false);
+}
+
+// Model info
+async function fetchModelInfo() {
+  setLoading('info', true);
+  try {
+    const r = await fetch(`${base()}/model/info`);
+    if (!r.ok) throw new Error(await r.text());
+    const d = await r.json();
+    const chips = (models, col) => models.map(m =>
+      `<span class="chip" style="background:${col}1a;color:${col};border-color:${col}4d;margin:2px">${m}</span>`
+    ).join('');
+    show('info', 'res-info', `
+      <div style="margin-bottom:14px">
+        <div class="metric-k" style="margin-bottom:6px">Classification</div>
+        ${chips(d.classification_models, '#a78bfa')}
+      </div>
+      <div style="margin-bottom:14px">
+        <div class="metric-k" style="margin-bottom:6px">Regression</div>
+        ${chips(d.regression_models, '#60a5fa')}
+      </div>
+      <div style="margin-bottom:14px">
+        <div class="metric-k" style="margin-bottom:6px">Clustering</div>
+        ${chips(d.clustering_models, '#f59e0b')}
+      </div>
+      <div class="sep"></div>
+      <div class="metric-k" style="margin-bottom:6px">Feature Inputs (${d.feature_names.length})</div>
+      <div style="font-size:12px;font-family:var(--font-m);color:var(--muted);line-height:1.9">
+        ${d.feature_names.join(' · ')}
+      </div>
+      <div class="sep"></div>
+      <div class="metric-k" style="margin-bottom:6px">MLflow Experiments</div>
+      ${Object.entries(d.experiments).map(([k,val]) =>
+        `<div style="font-size:12px;font-family:var(--font-m);color:var(--muted);margin:2px 0">
+          <span style="color:var(--text)">${k}:</span> ${val}
+        </div>`).join('')}
+    `);
+  } catch(e) { errBox('info', e.message); }
+  setLoading('info', false);
+}
+
+// Auto health check
+checkHealth();
+</script>
+</body>
+</html>

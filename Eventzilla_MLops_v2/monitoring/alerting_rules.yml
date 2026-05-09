@@ -1,0 +1,152 @@
+# ══════════════════════════════════════════════════════════════════════════════
+#  EventZilla MLOps — Prometheus Alerting Rules
+#  Covers: latency, error rate, model drift, confidence degradation,
+#          anomaly surge, API down, data freshness
+# ══════════════════════════════════════════════════════════════════════════════
+
+groups:
+
+  # ── API Health ─────────────────────────────────────────────────────────────
+  - name: api_health
+    interval: 15s
+    rules:
+
+      - alert: APIDown
+        expr: up{job="eventzilla-api"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          objective: infrastructure
+        annotations:
+          summary: "EventZilla API is DOWN"
+          description: >
+            The EventZilla API at {{ $labels.instance }} has been unreachable
+            for more than 30 seconds. All predictions are failing.
+
+      - alert: HighErrorRate
+        expr: >
+          sum(rate(eventzilla_api_requests_total{http_status=~"5.."}[2m]))
+          /
+          sum(rate(eventzilla_api_requests_total[2m])) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+          objective: reliability
+        annotations:
+          summary: "High API error rate (>5%)"
+          description: >
+            Error rate is {{ $value | humanizePercentage }} over the last 2 minutes.
+            Baseline is 1%. Investigate recent deployments or input quality.
+  # ── Latency ────────────────────────────────────────────────────────────────
+  - name: latency
+    interval: 15s
+    rules:
+
+      - alert: HighP95Latency
+        expr: >
+          histogram_quantile(0.95,
+            sum(rate(eventzilla_api_request_duration_seconds_bucket[5m])) by (le, endpoint)
+          ) > 2.0
+        for: 2m
+        labels:
+          severity: warning
+          objective: performance
+        annotations:
+          summary: "P95 latency > 2s on {{ $labels.endpoint }}"
+          description: >
+            The 95th percentile latency on endpoint {{ $labels.endpoint }} is
+            {{ printf "%.2f" $value }}s. Baseline is 50ms. May indicate high
+            traffic or model inference slowdown.
+
+      - alert: CriticalP99Latency
+        expr: >
+          histogram_quantile(0.99,
+            sum(rate(eventzilla_api_request_duration_seconds_bucket[5m])) by (le)
+          ) > 5.0
+        for: 1m
+        labels:
+          severity: critical
+          objective: performance
+        annotations:
+          summary: "P99 latency > 5s — critical"
+          description: >
+            P99 latency is {{ printf "%.2f" $value }}s. This indicates severe
+            system stress or a blocking operation in the API.
+
+  # ── Model Drift & Degradation ──────────────────────────────────────────────
+  - name: model_drift
+    interval: 30s
+    rules:
+
+      - alert: FeatureDriftDetected
+        expr: eventzilla_drift_score > 2.0
+        for: 2m
+        labels:
+          severity: warning
+          objective: data_quality
+        annotations:
+          summary: "Feature drift detected on {{ $labels.feature }}"
+          description: >
+            Feature '{{ $labels.feature }}' drift score is {{ printf "%.2f" $value }}
+            (threshold: 2.0). Input distribution has shifted from training baseline.
+            Consider triggering a retrain.
+
+      - alert: RegressionPriceDrift
+        expr: eventzilla_baseline_deviation_percent{objective="regression", metric="price_mean"} > 20
+        for: 3m
+        labels:
+          severity: warning
+          objective: model_health
+        annotations:
+          summary: "Regression model output drift (>20% from baseline)"
+          description: >
+            Rolling predicted price mean has drifted {{ printf "%.1f" $value }}%
+            from the baseline of 8000 TND. This may indicate distribution shift
+            or model degradation. Consider retraining.
+
+      - alert: ClassificationConfidenceDrop
+        expr: eventzilla_baseline_deviation_percent{objective="classification", metric="confidence"} > 30
+        for: 3m
+        labels:
+          severity: warning
+          objective: model_health
+        annotations:
+          summary: "Classification confidence dropped >30% from baseline"
+          description: >
+            Classification confidence has deviated {{ printf "%.1f" $value }}%
+            from the baseline of 0.65. The model may be underperforming on
+            recent input distributions. Trigger a retrain.
+
+  # ── Data Health ────────────────────────────────────────────────────────────
+  - name: data_health
+    interval: 30s
+    rules:
+
+      - alert: HighAnomalySurge
+        expr: >
+          rate(eventzilla_anomaly_detections_total{label="anomaly"}[5m])
+          /
+          (rate(eventzilla_anomaly_detections_total[5m]) + 0.001) > 0.25
+        for: 2m
+        labels:
+          severity: warning
+          objective: data_quality
+        annotations:
+          summary: "Anomaly rate >25% — potential data quality issue"
+          description: >
+            More than 25% of clustering predictions are flagged as anomalies
+            (baseline: 5%). This may indicate systematic input corruption or
+            a data pipeline issue.
+
+      - alert: DataFreshnessStale
+        expr: eventzilla_data_freshness_seconds > 300
+        for: 0m
+        labels:
+          severity: info
+          objective: data_health
+        annotations:
+          summary: "No prediction requests for >5 minutes"
+          description: >
+            The API has not received any prediction requests for
+            {{ printf "%.0f" $value }} seconds. This may indicate a client-side
+            issue or intentional low-traffic period.

@@ -1,0 +1,80 @@
+# ══════════════════════════════════════════════════════════════════════════════
+#  EventZilla MLOps — .gitignore
+# ══════════════════════════════════════════════════════════════════════════════
+
+# ── Secrets (NEVER commit) ────────────────────────────────────────────────────
+.env
+*.env
+.env.*
+!.env.example
+
+# ── Saved models & scalers ────────────────────────────────────────────────────
+models/
+*.pkl
+*.joblib
+
+# ── MLflow run data ───────────────────────────────────────────────────────────
+mlruns/
+mlruns-local/
+
+# ── Generated plot artifacts ──────────────────────────────────────────────────
+artifacts/
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+lib/
+lib64/
+
+# ── Virtual environments ──────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# ── Testing & coverage ────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+nosetests.xml
+junit.xml
+
+# ── Jupyter ───────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── Editors & IDEs ────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ── Docker volumes (local bind mounts that should not be committed) ───────────
+prometheus_data/
+grafana_data/
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/

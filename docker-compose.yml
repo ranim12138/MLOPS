@@ -1,8 +1,5 @@
 services:
 
-  # ============================================================
-  # Flask API — EventZilla ML with Prometheus metrics
-  # ============================================================
   flask-api:
     build: .
     container_name: eventzilla_ml_api
@@ -10,7 +7,16 @@ services:
       - "5000:5000"
     volumes:
       - ./models:/app/models
+      - ./models_marketing:/app/models_marketing
       - ./logs:/app/logs
+      - ./kmeans_model.pkl:/app/kmeans_model.pkl
+      - ./scaler.pkl:/app/scaler.pkl
+      - ./model_hgb.pkl:/app/model_hgb.pkl
+      - ./model_xgb.pkl:/app/model_xgb.pkl
+      - ./model_cl5.pkl:/app/model_cl5.pkl
+      - ./reg_scaler.pkl:/app/reg_scaler.pkl
+      - ./reg_encoding_maps.json:/app/reg_encoding_maps.json
+      - ./arima_forecast.json:/app/arima_forecast.json
     restart: unless-stopped
     networks:
       - eventzilla_net
@@ -20,9 +26,6 @@ services:
       timeout: 5s
       retries: 3
 
-  # ============================================================
-  # MLflow UI — Experiment tracking
-  # ============================================================
   mlflow-ui:
     image: python:3.11-slim
     container_name: eventzilla_mlflow_ui
@@ -39,9 +42,6 @@ services:
     networks:
       - eventzilla_net
 
-  # ============================================================
-  # Prometheus — Metrics collection
-  # ============================================================
   prometheus:
     image: prom/prometheus:v2.47.0
     platform: linux/amd64
@@ -65,9 +65,6 @@ services:
     depends_on:
       - flask-api
 
-  # ============================================================
-  # Grafana — Visualization & Dashboards
-  # ============================================================
   grafana:
     image: grafana/grafana:10.2.0
     platform: linux/amd64
@@ -89,9 +86,6 @@ services:
     depends_on:
       - prometheus
 
-  # ============================================================
-  # Alertmanager — Alert routing & notifications
-  # ============================================================
   alertmanager:
     image: prom/alertmanager:v0.26.0
     platform: linux/amd64

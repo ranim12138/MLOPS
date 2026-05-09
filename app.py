@@ -181,6 +181,14 @@ clf_produit  = safe_load("model_hgb.pkl",  "Produit - HistGBM")
 reg_produit  = safe_load("model_xgb.pkl",  "Produit - XGBoost")
 reg_scaler_p = safe_load("reg_scaler.pkl", "Produit - Reg Scaler")
 
+# ── Marketing models ──────────────────────────────────────────────────────────
+clf_mkt          = safe_load("models_marketing/models/clf_mkt.pkl",          "Marketing - Classification CAC")
+scaler_clf_mkt   = safe_load("models_marketing/models/scaler_clf_mkt.pkl",   "Marketing - Scaler CLF")
+reg_mkt          = safe_load("models_marketing/models/reg_mkt.pkl",          "Marketing - Regression Conversion")
+scaler_reg_mkt   = safe_load("models_marketing/models/scaler_reg_mkt.pkl",   "Marketing - Scaler REG")
+kmeans_mkt       = safe_load("models_marketing/models/kmeans_mkt.pkl",       "Marketing - KMeans Canaux")
+scaler_clust_mkt = safe_load("models_marketing/models/scaler_clust_mkt.pkl", "Marketing - Scaler CLUST")
+
 _cl5 = safe_load("model_cl5.pkl", "Produit - CL5 bundle")
 if isinstance(_cl5, dict):
     cl_produit  = _cl5.get("model")
@@ -201,6 +209,24 @@ FEATURES_CLUST = ['rating','is_resolue','delai_resolution','is_annulee','is_acce
 
 SEASON_MAP = {12:4,1:1,2:1,3:2,4:2,5:2,6:3,7:3,8:3,9:4,10:4,11:4}
 HGB_FEATURES = ['avg_provider_rating','subcat_enc','log_ticket_price','log_budget','fill_rate','event_type_enc','prov_confirm_hist']
+
+# ── Marketing feature lists ───────────────────────────────────────────────────
+FEATURES_MKT_CLF = [
+    'marketing_spend','revenue','new_users','leads_generated','service_price',
+    'budget','roi_marketing','taux_conversion_leads','budget_deviation',
+    'conversion_rate','bookings','top_lead_type_enc','event_type_enc',
+    'nom_categorie_enc','service_type_enc','city_enc','month','quarter','year'
+]
+FEATURES_MKT_REG = [
+    'marketing_spend','revenue','new_users','leads_generated','service_price',
+    'budget','roi_marketing','taux_conversion_leads','budget_deviation',
+    'bookings','total_capacity','top_lead_type_enc','event_type_enc',
+    'nom_categorie_enc','service_type_enc','city_enc','month','quarter','year'
+]
+FEATURES_MKT_CLUST = [
+    'marketing_spend','revenue','new_users','leads_generated',
+    'conversion_rate','cac','roi_marketing','taux_conversion_leads'
+]
 CLUSTER_FEATURES_P = ['log_service_price','log_budget','log_ticket_price','price_budget_ratio','fill_rate','capacity_clipped','month','season','quarter','event_type_enc','subcat_enc','svctype_enc','city_enc','prov_confirm_hist','avg_provider_rating','avg_resolution_days','has_finance_data']
 
 # ============================================================
@@ -641,6 +667,123 @@ def simulate_drift():
 
     return jsonify({"error": "Unknown drift type"}), 400
 
+# ============================================================
+# MARKETING ENDPOINTS
+# ============================================================
+@app.route("/marketing/classification", methods=["POST"])
+def marketing_classification():
+    if clf_mkt is None:
+        return jsonify({"error": "Modele Marketing Classification non charge — clf_mkt.pkl introuvable"}), 503
+    try:
+        data = request.get_json()
+        records = data if isinstance(data, list) else [data]
+        results = []
+        for record in records:
+            detect_missing_features(record, FEATURES_MKT_CLF, "marketing_classification")
+            X = np.array([float(record.get(f, 0)) for f in FEATURES_MKT_CLF]).reshape(1, -1)
+            X_sc = scaler_clf_mkt.transform(X) if scaler_clf_mkt else X
+            prediction = int(clf_mkt.predict(X_sc)[0])
+            probability = float(clf_mkt.predict_proba(X_sc)[0][1])
+            label = "CAC Eleve" if prediction == 1 else "CAC Normal"
+            PREDICTION_COUNT.labels(model_type="marketing_clf", result_label=label).inc()
+            results.append({
+                "prediction": prediction,
+                "label": label,
+                "probability": round(probability, 4),
+                "model": "XGBoost Classifier (Pipeline)"
+            })
+        return jsonify(results if len(results) > 1 else results[0])
+    except Exception as e:
+        ERROR_COUNT.labels(endpoint="marketing_classification", error_type=type(e).__name__).inc()
+        logger.error(f"[ERROR] /marketing/classification: {e}\n{traceback.format_exc()}")
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/marketing/regression", methods=["POST"])
+def marketing_regression():
+    if reg_mkt is None:
+        return jsonify({"error": "Modele Marketing Regression non charge — reg_mkt.pkl introuvable"}), 503
+    try:
+        data = request.get_json()
+        records = data if isinstance(data, list) else [data]
+        results = []
+        for record in records:
+            detect_missing_features(record, FEATURES_MKT_REG, "marketing_regression")
+            X = np.array([float(record.get(f, 0)) for f in FEATURES_MKT_REG]).reshape(1, -1)
+            X_sc = scaler_reg_mkt.transform(X) if scaler_reg_mkt else X
+            pred = float(reg_mkt.predict(X_sc)[0])
+            PREDICTION_COUNT.labels(model_type="marketing_reg", result_label="conversion_predicted").inc()
+            results.append({
+                "predicted_conversion_rate": round(pred, 4),
+                "model": "RandomForest Regressor (Pipeline)"
+            })
+        return jsonify(results if len(results) > 1 else results[0])
+    except Exception as e:
+        ERROR_COUNT.labels(endpoint="marketing_regression", error_type=type(e).__name__).inc()
+        logger.error(f"[ERROR] /marketing/regression: {e}\n{traceback.format_exc()}")
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/marketing/clustering", methods=["POST"])
+def marketing_clustering():
+    if kmeans_mkt is None:
+        return jsonify({"error": "Modele Marketing Clustering non charge — kmeans_mkt.pkl introuvable"}), 503
+    CANAL_LABELS = {
+        0: "Canal Faible ROI — budget eleve, faible conversion",
+        1: "Canal Premium — haute conversion, ROI optimal",
+        2: "Canal Emergent — nouveaux leads, croissance",
+        3: "Canal Moyen — performance standard",
+        4: "Canal Critique — CAC tres eleve, a optimiser",
+    }
+    try:
+        data = request.get_json()
+        records = data if isinstance(data, list) else [data]
+        results = []
+        for record in records:
+            detect_missing_features(record, FEATURES_MKT_CLUST, "marketing_clustering")
+            X = np.array([float(record.get(f, 0)) for f in FEATURES_MKT_CLUST]).reshape(1, -1)
+            X_sc = scaler_clust_mkt.transform(X) if scaler_clust_mkt else X
+            cluster = int(kmeans_mkt.predict(X_sc)[0])
+            PREDICTION_COUNT.labels(model_type="marketing_clust", result_label=f"cluster_{cluster}").inc()
+            results.append({
+                "cluster": cluster,
+                "canal_label": CANAL_LABELS.get(cluster, f"Canal {cluster}"),
+                "model": "KMeans K=5"
+            })
+        return jsonify(results if len(results) > 1 else results[0])
+    except Exception as e:
+        ERROR_COUNT.labels(endpoint="marketing_clustering", error_type=type(e).__name__).inc()
+        logger.error(f"[ERROR] /marketing/clustering: {e}\n{traceback.format_exc()}")
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/marketing/forecast", methods=["POST"])
+def marketing_forecast():
+    """Forecast ARIMA depuis models_marketing/arima_forecast.json ou calcul dynamique."""
+    try:
+        arima_path = os.path.join(BASE, "models_marketing", "arima_forecast.json")
+        if not os.path.exists(arima_path):
+            arima_path = os.path.join(BASE, "arima_forecast.json")
+        if os.path.exists(arima_path):
+            for enc in ["utf-8", "utf-8-sig", "latin-1"]:
+                try:
+                    with open(arima_path, encoding=enc) as f:
+                        forecast_data = json.load(f)
+                    return jsonify({"source": "arima", "forecast": forecast_data})
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    continue
+        # Fallback dynamique
+        data = request.get_json() or {}
+        mkt = float(data.get("marketing_spend", 10000))
+        from datetime import timedelta
+        predictions = []
+        for i in range(1, 7):
+            date = datetime.now() + timedelta(days=30 * i)
+            factor = 1 + (i * 0.04) + np.random.uniform(-0.015, 0.015)
+            predictions.append({"date": date.strftime("%B %Y"), "valeur": round(mkt * 4.2 * factor, 2)})
+        return jsonify({"source": "dynamic", "predictions": predictions})
+    except Exception as e:
+        ERROR_COUNT.labels(endpoint="marketing_forecast", error_type=type(e).__name__).inc()
+        logger.error(f"[ERROR] /marketing/forecast: {e}")
+        return jsonify({"error": str(e)}), 500
+
 if __name__ == "__main__":
     logger.info("=" * 60)
     logger.info("EventZilla ML API v4.0 — Monitoring Enabled")
@@ -649,5 +792,6 @@ if __name__ == "__main__":
     logger.info("Qualite:  /predict/classification, /predict/regression, /predict/clustering")
     logger.info("Finance:  /audit, /forecast")
     logger.info("Produit:  /produit/classification, /produit/regression, /produit/clustering")
+    logger.info("Marketing: /marketing/classification, /marketing/regression, /marketing/clustering, /marketing/forecast")
     logger.info("=" * 60)
     app.run(host="0.0.0.0", port=5000, debug=False)
